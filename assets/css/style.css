@@ -482,6 +482,10 @@ a:hover {
     padding: 28px;
 }
 
+.ticket-wrapper .text-muted {
+    color: #555 !important;
+}
+
 .ticket-notch-left, .ticket-notch-right {
     position: absolute;
     width: 30px;
