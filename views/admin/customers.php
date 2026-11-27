@@ -199,12 +199,12 @@
                                                 <td colspan="4" class="text-muted py-2"><?= __('admin_cust_no_bookings') ?></td>
                                             </tr>
                                         <?php else: ?>
-                                            <?php foreach ($c['monthly_stats'] as $month => $stat): ?>
+                                            <?php foreach ($c['monthly_stats'] as $stat): ?>
                                                 <tr>
-                                                    <td class="font-monospace fw-bold text-light"><?= $month ?></td>
-                                                    <td><span class="badge bg-secondary"><?= $stat['bookings'] ?></span></td>
-                                                    <td><span class="badge bg-dark border border-secondary text-info"><?= $stat['tickets'] ?></span></td>
-                                                    <td class="text-warning fw-bold"><?= Helper::formatMoney($stat['spent']) ?></td>
+                                                    <td class="font-monospace fw-bold text-light"><?= htmlspecialchars($stat['month_year']) ?></td>
+                                                    <td><span class="badge bg-secondary"><?= $stat['booking_count'] ?></span></td>
+                                                    <td><span class="badge bg-dark border border-secondary text-info"><?= $stat['ticket_count'] ?></span></td>
+                                                    <td class="text-warning fw-bold"><?= Helper::formatMoney($stat['monthly_spent']) ?></td>
                                                 </tr>
                                             <?php endforeach; ?>
                                         <?php endif; ?>

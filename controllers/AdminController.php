@@ -656,7 +656,7 @@ class AdminController extends Controller {
 
         foreach ($customers as &$c) {
             $c['monthly_stats'] = $userModel->getCustomerMonthlyStats((int)$c['id']);
-            $c['bookings'] = $userModel->getCustomerBookings((int)$c['id']);
+            $c['booking_history'] = $userModel->getCustomerBookings((int)$c['id']);
         }
         unset($c);
 

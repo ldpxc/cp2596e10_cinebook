@@ -212,11 +212,12 @@ class User extends Model {
                        c.name as city_name,
                        COUNT(DISTINCT CASE WHEN b.status = 'confirmed' THEN b.id END) as total_bookings,
                        COALESCE(SUM(CASE WHEN b.status = 'confirmed' THEN b.total_amount ELSE 0 END), 0) as total_spent,
-                       COUNT(CASE WHEN b.status = 'confirmed' AND t.id IS NOT NULL THEN t.id END) as total_tickets
+                       COALESCE(SUM(CASE WHEN b.status = 'confirmed' THEN t.cnt ELSE 0 END), 0) as total_tickets
                 FROM users u
                 LEFT JOIN cities c ON u.preferred_city_id = c.id
                 LEFT JOIN bookings b ON u.id = b.user_id
-                LEFT JOIN tickets t ON b.id = t.booking_id AND t.status != 'cancelled'
+                LEFT JOIN (SELECT booking_id, COUNT(*) as cnt FROM tickets
+                           WHERE status != 'cancelled' GROUP BY booking_id) t ON b.id = t.booking_id
                 WHERE u.role_id = 2";
         $params = [];
 
@@ -239,11 +240,12 @@ class User extends Model {
 
     public function getCustomerMonthlyStats(int $userId): array {
         $sql = "SELECT DATE_FORMAT(b.created_at, '%Y-%m') as `month_year`,
-                       COUNT(DISTINCT b.id) as booking_count,
-                       COUNT(t.id) as ticket_count,
+                       COUNT(b.id) as booking_count,
+                       COALESCE(SUM(t.cnt), 0) as ticket_count,
                        SUM(b.total_amount) as monthly_spent
                 FROM bookings b
-                LEFT JOIN tickets t ON b.id = t.booking_id AND t.status != 'cancelled'
+                LEFT JOIN (SELECT booking_id, COUNT(*) as cnt FROM tickets
+                           WHERE status != 'cancelled' GROUP BY booking_id) t ON b.id = t.booking_id
                 WHERE b.user_id = ? AND b.status = 'confirmed'
                 GROUP BY `month_year`
                 ORDER BY `month_year` DESC";
@@ -251,10 +253,14 @@ class User extends Model {
     }
 
     public function getCustomerBookings(int $userId): array {
-        $sql = "SELECT b.*, m.title as movie_title, m.poster_url,
+        $sql = "SELECT b.*, m.id as movie_id, m.title as movie_title, m.poster_url,
                        st.show_date, st.start_time,
                        t.name as theater_name, r.name as room_name,
-                       (SELECT COUNT(*) FROM tickets tk WHERE tk.booking_id = b.id) as ticket_count
+                       (SELECT COUNT(*) FROM tickets tk WHERE tk.booking_id = b.id) as ticket_count,
+                       (SELECT GROUP_CONCAT(s.seat_code ORDER BY s.seat_row, s.seat_number SEPARATOR ', ')
+                        FROM tickets tk JOIN seats s ON tk.seat_id = s.id WHERE tk.booking_id = b.id) as seats,
+                       (SELECT GROUP_CONCAT(CONCAT(f.name, ' x', bf.quantity) SEPARATOR ', ')
+                        FROM booking_food bf JOIN food_beverages f ON bf.food_id = f.id WHERE bf.booking_id = b.id) as foods
                 FROM bookings b
                 JOIN showtimes st ON b.showtime_id = st.id
                 JOIN movies m ON st.movie_id = m.id
